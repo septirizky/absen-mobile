@@ -1,0 +1,795 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+model attendances {
+  id                  String     @id @db.Uuid
+  nip                 String     @db.VarChar(255)
+  employee_id         String?    @db.Uuid
+  company_code        String?    @db.VarChar(255)
+  division_id         String?    @db.Uuid
+  date_in             DateTime   @db.Date
+  date_out            DateTime?  @db.Date
+  check_in_time       DateTime?  @db.Time(0)
+  break_start         DateTime?  @db.Time(0)
+  break_end           DateTime?  @db.Time(0)
+  check_out_time      DateTime?  @db.Time(0)
+  check_in_location   String?    @db.VarChar(255)
+  check_out_location  String?    @db.VarChar(255)
+  total_work_hour     String?    @db.VarChar(20)
+  status              String?    @db.VarChar(255)
+  late                Boolean?
+  late_reason         String?    @db.VarChar(255)
+  late_updated_by     String?    @db.Uuid
+  late_updated_at     DateTime?  @db.Timestamptz(0)
+  overtime            Boolean?
+  reason              String?    @db.VarChar(255)
+  overtime_updated_by String?    @db.Uuid
+  overtime_updated_at DateTime?  @db.Timestamptz(0)
+  created_by          String?    @db.Uuid
+  updated_by          String?    @db.Uuid
+  created_at          DateTime?  @db.Timestamp(0)
+  updated_at          DateTime?  @db.Timestamp(0)
+  employees           employees? @relation(fields: [employee_id], references: [id], onUpdate: NoAction, map: "attendances_employee_id_foreign")
+
+  @@unique([nip, date_in], map: "attendances_nip_date_in_unique")
+  @@index([company_code, date_in], map: "attendances_company_code_date_in_index")
+  @@index([company_code], map: "attendances_company_code_index")
+  @@index([nip], map: "attendances_nip_index")
+}
+
+model bpjs_settings {
+  id               String    @id @db.Uuid
+  kind             String    @db.VarChar(255)
+  company_codes    Json?
+  component        String?   @db.VarChar(255)
+  employee_rate    Decimal   @default(0) @db.Decimal(7, 5)
+  company_rate     Decimal   @default(0) @db.Decimal(7, 5)
+  cap              BigInt?
+  effective_period String?   @db.VarChar(7)
+  active           Boolean   @default(true)
+  updated_by       String?   @db.Uuid
+  created_at       DateTime? @db.Timestamp(0)
+  updated_at       DateTime? @db.Timestamp(0)
+}
+
+model brands {
+  id         String    @id @db.Uuid
+  code       String    @unique(map: "brands_code_unique") @db.VarChar(255)
+  name       String    @db.VarChar(255)
+  status     String    @default("Active") @db.VarChar(255)
+  created_by String?   @db.Uuid
+  updated_by String?   @db.Uuid
+  created_at DateTime? @db.Timestamp(0)
+  updated_at DateTime? @db.Timestamp(0)
+  deleted_at DateTime? @db.Timestamp(0)
+}
+
+model checkinout {
+  id                 String    @id @db.Uuid
+  mysql_id           BigInt?
+  nip                String    @db.VarChar(255)
+  check_time         DateTime  @db.Timestamp(0)
+  check_location     String?   @db.VarChar(255)
+  check_location_lat Decimal?  @db.Decimal(10, 7)
+  check_location_lng Decimal?  @db.Decimal(10, 7)
+  company_code       String?   @db.VarChar(255)
+  period             String?   @db.VarChar(255)
+  raw                Json?
+  created_at         DateTime? @db.Timestamp(0)
+  updated_at         DateTime? @db.Timestamp(0)
+
+  @@unique([nip, check_time], map: "checkinout_nip_check_time_unique")
+  @@index([check_time], map: "checkinout_check_time_index")
+  @@index([mysql_id], map: "checkinout_mysql_id_index")
+  @@index([nip, check_time], map: "checkinout_nip_check_time_index")
+  @@index([nip], map: "checkinout_nip_index")
+}
+
+model claim_policies {
+  id           String    @id @db.Uuid
+  name         String    @db.VarChar(255)
+  type         String?   @db.VarChar(255)
+  limit_amount BigInt    @default(0)
+  period_scope String?   @db.VarChar(255)
+  applies_to   String?   @db.VarChar(255)
+  created_by   String?   @db.Uuid
+  updated_by   String?   @db.Uuid
+  created_at   DateTime? @db.Timestamp(0)
+  updated_at   DateTime? @db.Timestamp(0)
+  deleted_at   DateTime? @db.Timestamp(0)
+  claims       claims[]
+}
+
+model claims {
+  id              String          @id @db.Uuid
+  employee_id     String?         @db.Uuid
+  nip             String          @db.VarChar(255)
+  company_code    String?         @db.VarChar(255)
+  claim_policy_id String?         @db.Uuid
+  type            String?         @db.VarChar(255)
+  amount          BigInt          @default(0)
+  date            DateTime        @db.Date
+  period          String          @db.VarChar(255)
+  status          String          @default("Pending") @db.VarChar(255)
+  attachment_url  String?         @db.VarChar(255)
+  approved_by     String?         @db.Uuid
+  created_by      String?         @db.Uuid
+  updated_by      String?         @db.Uuid
+  created_at      DateTime?       @db.Timestamp(0)
+  updated_at      DateTime?       @db.Timestamp(0)
+  deleted_at      DateTime?       @db.Timestamp(0)
+  claim_policies  claim_policies? @relation(fields: [claim_policy_id], references: [id], onUpdate: NoAction, map: "claims_claim_policy_id_foreign")
+  employees       employees?      @relation(fields: [employee_id], references: [id], onUpdate: NoAction, map: "claims_employee_id_foreign")
+
+  @@index([company_code], map: "claims_company_code_index")
+  @@index([nip], map: "claims_nip_index")
+}
+
+model companies {
+  id            String    @id @db.Uuid
+  company_code  String    @unique(map: "companies_company_code_unique") @db.VarChar(255)
+  company_name  String    @db.VarChar(255)
+  brand_code    String?   @db.VarChar(255)
+  status        String    @default("Active") @db.VarChar(255)
+  created_by    String?   @db.Uuid
+  updated_by    String?   @db.Uuid
+  created_at    DateTime? @db.Timestamp(0)
+  updated_at    DateTime? @db.Timestamp(0)
+  deleted_at    DateTime? @db.Timestamp(0)
+  location_name String?   @db.VarChar(255)
+  location_show Boolean   @default(true)
+  latitude      Decimal?  @db.Decimal(10, 7)
+  longitude     Decimal?  @db.Decimal(10, 7)
+  serial_number String?   @db.VarChar(255)
+  email_admin   String?   @db.VarChar(255)
+  address       String?
+}
+
+model criterias {
+  id         String    @id @db.Uuid
+  name       String    @db.VarChar(255)
+  metric     String?   @db.VarChar(255)
+  threshold  Decimal?  @db.Decimal(12, 2)
+  weight     Decimal   @default(1) @db.Decimal(6, 3)
+  created_by String?   @db.Uuid
+  updated_by String?   @db.Uuid
+  created_at DateTime? @db.Timestamp(0)
+  updated_at DateTime? @db.Timestamp(0)
+  deleted_at DateTime? @db.Timestamp(0)
+}
+
+model departments {
+  id         String      @id @db.Uuid
+  code       String      @unique(map: "departments_code_unique") @db.VarChar(255)
+  name       String      @db.VarChar(255)
+  created_by String?     @db.Uuid
+  updated_by String?     @db.Uuid
+  created_at DateTime?   @db.Timestamp(0)
+  updated_at DateTime?   @db.Timestamp(0)
+  deleted_at DateTime?   @db.Timestamp(0)
+  divisions  divisions[]
+  employees  employees[]
+}
+
+model divisions {
+  id            String       @id @db.Uuid
+  code          String       @unique(map: "divisions_code_unique") @db.VarChar(255)
+  name          String       @db.VarChar(255)
+  department_id String?      @db.Uuid
+  created_by    String?      @db.Uuid
+  updated_by    String?      @db.Uuid
+  created_at    DateTime?    @db.Timestamp(0)
+  updated_at    DateTime?    @db.Timestamp(0)
+  deleted_at    DateTime?    @db.Timestamp(0)
+  departments   departments? @relation(fields: [department_id], references: [id], onUpdate: NoAction, map: "divisions_department_id_foreign")
+  employees     employees[]
+  positions     positions[]
+}
+
+model employee_banks {
+  id             String    @id @db.Uuid
+  employee_id    String    @unique(map: "employee_banks_employee_id_unique") @db.Uuid
+  bank_name      String?   @db.VarChar(255)
+  account_holder String?   @db.VarChar(255)
+  account_number String?   @db.VarChar(255)
+  created_by     String?   @db.Uuid
+  updated_by     String?   @db.Uuid
+  created_at     DateTime? @db.Timestamp(0)
+  updated_at     DateTime? @db.Timestamp(0)
+  employees      employees @relation(fields: [employee_id], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "employee_banks_employee_id_foreign")
+}
+
+model employee_credentials {
+  employee_id           String    @id @db.Uuid
+  password_hash         String    @db.VarChar(255)
+  force_password_change Boolean   @default(true)
+  last_login_at         DateTime? @db.Timestamptz(0)
+  created_at            DateTime? @db.Timestamp(0)
+  updated_at            DateTime? @db.Timestamp(0)
+  employees             employees @relation(fields: [employee_id], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "employee_credentials_employee_id_foreign")
+}
+
+model employee_mutations {
+  id                String    @id @db.Uuid
+  employee_id       String    @db.Uuid
+  type              String    @db.VarChar(255)
+  from_division_id  String?   @db.Uuid
+  to_division_id    String?   @db.Uuid
+  from_position_id  String?   @db.Uuid
+  to_position_id    String?   @db.Uuid
+  from_level_id     String?   @db.Uuid
+  to_level_id       String?   @db.Uuid
+  from_company_code String?   @db.VarChar(255)
+  to_company_code   String?   @db.VarChar(255)
+  from_salary       BigInt?
+  to_salary         BigInt?
+  effective_date    DateTime  @db.Date
+  note              String?
+  created_by        String?   @db.Uuid
+  updated_by        String?   @db.Uuid
+  created_at        DateTime? @db.Timestamp(0)
+  updated_at        DateTime? @db.Timestamp(0)
+  employees         employees @relation(fields: [employee_id], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "employee_mutations_employee_id_foreign")
+}
+
+model employee_salary_components {
+  id                              String    @id @db.Uuid
+  employee_id                     String    @unique(map: "employee_salary_components_employee_id_unique") @db.Uuid
+  base_salary                     BigInt    @default(0)
+  position_allowance              BigInt    @default(0)
+  transportation_allowance        BigInt    @default(0)
+  salary_reported_ketenagakerjaan BigInt    @default(0)
+  created_by                      String?   @db.Uuid
+  updated_by                      String?   @db.Uuid
+  created_at                      DateTime? @db.Timestamp(0)
+  updated_at                      DateTime? @db.Timestamp(0)
+  salary_reported_kesehatan       BigInt    @default(0)
+  employees                       employees @relation(fields: [employee_id], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "employee_salary_components_employee_id_foreign")
+}
+
+model employee_shifts {
+  id            String     @id @db.Uuid
+  employee_id   String?    @db.Uuid
+  nip           String     @db.VarChar(255)
+  company_code  String?    @db.VarChar(255)
+  division_code String?    @db.VarChar(255)
+  period        String     @db.VarChar(255)
+  shift_code    String     @db.VarChar(255)
+  shift_name    String?    @db.VarChar(255)
+  shift_date    DateTime   @db.Date
+  created_by    String?    @db.Uuid
+  updated_by    String?    @db.Uuid
+  created_at    DateTime?  @db.Timestamp(0)
+  updated_at    DateTime?  @db.Timestamp(0)
+  employees     employees? @relation(fields: [employee_id], references: [id], onUpdate: NoAction, map: "employee_shifts_employee_id_foreign")
+
+  @@unique([nip, shift_date], map: "employee_shifts_nip_shift_date_unique")
+  @@index([nip], map: "employee_shifts_nip_index")
+  @@index([nip, shift_date], map: "employee_shifts_nip_shift_date_index")
+}
+
+model employee_tax_profiles {
+  id          String    @id @db.Uuid
+  employee_id String    @unique(map: "employee_tax_profiles_employee_id_unique") @db.Uuid
+  ptkp_code   String?   @db.VarChar(255)
+  npwp        String?   @db.VarChar(255)
+  tax_method  String    @default("gross") @db.VarChar(255)
+  updated_by  String?   @db.Uuid
+  created_at  DateTime? @db.Timestamp(0)
+  updated_at  DateTime? @db.Timestamp(0)
+  employees   employees @relation(fields: [employee_id], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "employee_tax_profiles_employee_id_foreign")
+}
+
+model employees {
+  id                          String                      @id @db.Uuid
+  nip                         String                      @unique(map: "employees_nip_unique") @db.VarChar(255)
+  full_name                   String                      @db.VarChar(255)
+  user_id                     String?                     @db.Uuid
+  company_code                String                      @db.VarChar(255)
+  division_id                 String?                     @db.Uuid
+  department_id               String?                     @db.Uuid
+  position_id                 String?                     @db.Uuid
+  level_id                    String?                     @db.Uuid
+  employment_type             String?                     @db.VarChar(255)
+  employment_status           String                      @default("permanent") @db.VarChar(255)
+  join_date                   DateTime?                   @db.Date
+  resign_date                 DateTime?                   @db.Date
+  payroll_method              String?                     @db.VarChar(255)
+  nik                         String?                     @db.VarChar(255)
+  kk                          String?                     @db.VarChar(255)
+  email                       String?                     @db.VarChar(255)
+  phone                       String?                     @db.VarChar(255)
+  gender                      String?                     @db.VarChar(255)
+  religion                    String?                     @db.VarChar(255)
+  marital_status              String?                     @db.VarChar(255)
+  birthplace                  String?                     @db.VarChar(255)
+  birthdate                   DateTime?                   @db.Date
+  education                   String?                     @db.VarChar(255)
+  address                     String?
+  emergency_contact_name      String?                     @db.VarChar(255)
+  emergency_contact_address   String?
+  emergency_contact_phone     String?                     @db.VarChar(50)
+  emergency_contact_mobile    String?                     @db.VarChar(50)
+  created_by                  String?                     @db.Uuid
+  updated_by                  String?                     @db.Uuid
+  created_at                  DateTime?                   @db.Timestamp(0)
+  updated_at                  DateTime?                   @db.Timestamp(0)
+  deleted_at                  DateTime?                   @db.Timestamp(0)
+  children_number             Int                         @default(0)
+  npwp                        Boolean                     @default(false)
+  bpjs_kesehatan              String?                     @db.VarChar(255)
+  bpjs_kesehatan_amount       BigInt?
+  bpjs_ketenagakerjaan        String?                     @db.VarChar(255)
+  bpjs_ketenagakerjaan_amount BigInt?
+  mobile_attendance           Boolean                     @default(false)
+  radius_free                 Boolean                     @default(false)
+  photo                       String?                     @db.VarChar(255)
+  attendances                 attendances[]
+  claims                      claims[]
+  employee_banks              employee_banks?
+  employee_credentials        employee_credentials?
+  employee_mutations          employee_mutations[]
+  employee_salary_components  employee_salary_components?
+  employee_shifts             employee_shifts[]
+  employee_tax_profiles       employee_tax_profiles?
+  departments                 departments?                @relation(fields: [department_id], references: [id], onUpdate: NoAction, map: "employees_department_id_foreign")
+  divisions                   divisions?                  @relation(fields: [division_id], references: [id], onUpdate: NoAction, map: "employees_division_id_foreign")
+  levels                      levels?                     @relation(fields: [level_id], references: [id], onUpdate: NoAction, map: "employees_level_id_foreign")
+  positions                   positions?                  @relation(fields: [position_id], references: [id], onUpdate: NoAction, map: "employees_position_id_foreign")
+  kasbons                     kasbons[]
+  lates                       lates[]
+  leaves                      leaves[]
+  overtimes                   overtimes[]
+  payslips                    payslips[]
+  performances                performances[]
+  pph                         pph[]
+
+  @@index([company_code], map: "employees_company_code_index")
+}
+
+model holidays {
+  id         String    @id @db.Uuid
+  date       DateTime  @db.Date
+  name       String    @db.VarChar(255)
+  apply_to   String    @default("All") @db.VarChar(255)
+  type       String?   @db.VarChar(255)
+  status     String    @default("Active") @db.VarChar(255)
+  created_by String?   @db.Uuid
+  updated_by String?   @db.Uuid
+  created_at DateTime? @db.Timestamp(0)
+  updated_at DateTime? @db.Timestamp(0)
+  deleted_at DateTime? @db.Timestamp(0)
+
+  @@index([date], map: "holidays_date_index")
+}
+
+model kasbon_payments {
+  id         String    @id @db.Uuid
+  kasbon_id  String    @db.Uuid
+  period     String    @db.VarChar(255)
+  amount     BigInt    @default(0)
+  paid_at    DateTime? @db.Date
+  created_by String?   @db.Uuid
+  created_at DateTime? @db.Timestamp(0)
+  updated_at DateTime? @db.Timestamp(0)
+  kasbons    kasbons   @relation(fields: [kasbon_id], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "kasbon_payments_kasbon_id_foreign")
+}
+
+model kasbons {
+  id               String            @id @db.Uuid
+  employee_id      String?           @db.Uuid
+  nip              String            @db.VarChar(255)
+  company_code     String?           @db.VarChar(255)
+  amount           BigInt            @default(0)
+  remaining_amount BigInt            @default(0)
+  installment      BigInt            @default(0)
+  start_period     String?           @db.VarChar(255)
+  status           String            @default("Active") @db.VarChar(255)
+  note             String?
+  created_by       String?           @db.Uuid
+  updated_by       String?           @db.Uuid
+  created_at       DateTime?         @db.Timestamp(0)
+  updated_at       DateTime?         @db.Timestamp(0)
+  deleted_at       DateTime?         @db.Timestamp(0)
+  kasbon_payments  kasbon_payments[]
+  employees        employees?        @relation(fields: [employee_id], references: [id], onUpdate: NoAction, map: "kasbons_employee_id_foreign")
+
+  @@index([company_code], map: "kasbons_company_code_index")
+  @@index([nip], map: "kasbons_nip_index")
+}
+
+model lates {
+  id            String     @id @db.Uuid
+  employee_id   String?    @db.Uuid
+  nip           String     @db.VarChar(255)
+  company_code  String?    @db.VarChar(255)
+  date          DateTime   @db.Date
+  period        String     @db.VarChar(255)
+  start_time    DateTime?  @db.Time(0)
+  check_in_time DateTime?  @db.Time(0)
+  late_duration String?    @db.VarChar(20)
+  approved_by   String?    @db.Uuid
+  created_at    DateTime?  @db.Timestamp(0)
+  updated_at    DateTime?  @db.Timestamp(0)
+  employees     employees? @relation(fields: [employee_id], references: [id], onUpdate: NoAction, map: "lates_employee_id_foreign")
+
+  @@unique([nip, date], map: "lates_nip_date_unique")
+  @@index([nip], map: "lates_nip_index")
+}
+
+model leaves {
+  id             String     @id @db.Uuid
+  employee_id    String?    @db.Uuid
+  nip            String     @db.VarChar(255)
+  company_code   String?    @db.VarChar(255)
+  leave_type     String     @db.VarChar(255)
+  start_date     DateTime   @db.Date
+  end_date       DateTime   @db.Date
+  duration       Int        @default(1)
+  status         String     @default("Pending") @db.VarChar(255)
+  notes          String?
+  attachment_url String?    @db.VarChar(255)
+  source         String     @default("manual") @db.VarChar(255)
+  approved_by    String?    @db.Uuid
+  created_by     String?    @db.Uuid
+  updated_by     String?    @db.Uuid
+  created_at     DateTime?  @db.Timestamp(0)
+  updated_at     DateTime?  @db.Timestamp(0)
+  deleted_at     DateTime?  @db.Timestamp(0)
+  employees      employees? @relation(fields: [employee_id], references: [id], onUpdate: NoAction, map: "leaves_employee_id_foreign")
+
+  @@index([nip], map: "leaves_nip_index")
+  @@index([status, start_date, end_date], map: "leaves_status_start_date_end_date_index")
+}
+
+model levels {
+  id         String      @id @db.Uuid
+  code       String      @unique(map: "levels_code_unique") @db.VarChar(255)
+  name       String      @db.VarChar(255)
+  rank       Int         @default(999)
+  created_by String?     @db.Uuid
+  updated_by String?     @db.Uuid
+  created_at DateTime?   @db.Timestamp(0)
+  updated_at DateTime?   @db.Timestamp(0)
+  deleted_at DateTime?   @db.Timestamp(0)
+  employees  employees[]
+  positions  positions[]
+}
+
+model migrations {
+  id        Int    @id @default(autoincrement())
+  migration String @db.VarChar(255)
+  batch     Int
+}
+
+model overtimes {
+  id           String     @id @db.Uuid
+  employee_id  String?    @db.Uuid
+  nip          String     @db.VarChar(255)
+  company_code String?    @db.VarChar(255)
+  date         DateTime   @db.Date
+  period       String     @db.VarChar(255)
+  hours        Int        @default(0)
+  approved_by  String?    @db.Uuid
+  created_at   DateTime?  @db.Timestamp(0)
+  updated_at   DateTime?  @db.Timestamp(0)
+  employees    employees? @relation(fields: [employee_id], references: [id], onUpdate: NoAction, map: "overtimes_employee_id_foreign")
+
+  @@unique([nip, date], map: "overtimes_nip_date_unique")
+  @@index([nip], map: "overtimes_nip_index")
+}
+
+model payroll_runs {
+  id           String     @id @db.Uuid
+  period       String     @db.VarChar(255)
+  company_code String     @db.VarChar(255)
+  pay_method   String     @default("transfer") @db.VarChar(255)
+  status       String     @default("draft") @db.VarChar(255)
+  generated_by String?    @db.Uuid
+  generated_at DateTime?  @db.Timestamptz(0)
+  totals       Json?
+  created_by   String?    @db.Uuid
+  updated_by   String?    @db.Uuid
+  created_at   DateTime?  @db.Timestamp(0)
+  updated_at   DateTime?  @db.Timestamp(0)
+  payslips     payslips[]
+
+  @@unique([period, company_code, pay_method], map: "payroll_runs_period_company_code_pay_method_unique")
+  @@index([company_code], map: "payroll_runs_company_code_index")
+  @@index([period], map: "payroll_runs_period_index")
+}
+
+model payslips {
+  id                       String       @id @db.Uuid
+  payroll_run_id           String       @db.Uuid
+  employee_id              String?      @db.Uuid
+  nip                      String       @db.VarChar(255)
+  period                   String       @db.VarChar(255)
+  company_code             String?      @db.VarChar(255)
+  full_name                String?      @db.VarChar(255)
+  division_name            String?      @db.VarChar(255)
+  position_name            String?      @db.VarChar(255)
+  level_name               String?      @db.VarChar(255)
+  bank_account_number      String?      @db.VarChar(255)
+  base_salary              BigInt       @default(0)
+  position_allowance       BigInt       @default(0)
+  transportation_allowance BigInt       @default(0)
+  attendance_allowance     BigInt       @default(0)
+  overtime_hours           Int          @default(0)
+  overtime_amount          BigInt       @default(0)
+  meal                     BigInt       @default(0)
+  thr                      BigInt       @default(0)
+  gross                    BigInt       @default(0)
+  kasbon_installment       BigInt       @default(0)
+  bpjs_tk_amount           BigInt       @default(0)
+  jp_amount                BigInt       @default(0)
+  bpjs_kes_amount          BigInt       @default(0)
+  pph21_amount             BigInt       @default(0)
+  net                      BigInt       @default(0)
+  created_at               DateTime?    @db.Timestamp(0)
+  updated_at               DateTime?    @db.Timestamp(0)
+  bonus                    BigInt       @default(0)
+  employees                employees?   @relation(fields: [employee_id], references: [id], onUpdate: NoAction, map: "payslips_employee_id_foreign")
+  payroll_runs             payroll_runs @relation(fields: [payroll_run_id], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "payslips_payroll_run_id_foreign")
+
+  @@unique([payroll_run_id, nip], map: "payslips_payroll_run_id_nip_unique")
+  @@index([company_code], map: "payslips_company_code_index")
+  @@index([nip], map: "payslips_nip_index")
+}
+
+model performances {
+  id                 String        @id @db.Uuid
+  employee_id        String?       @db.Uuid
+  nip                String        @db.VarChar(255)
+  company_code       String?       @db.VarChar(255)
+  period             String        @db.VarChar(255)
+  score              Decimal       @default(0) @db.Decimal(8, 2)
+  criteria_breakdown Json?
+  reward_tier_id     String?       @db.Uuid
+  reward_amount      BigInt        @default(0)
+  created_by         String?       @db.Uuid
+  updated_by         String?       @db.Uuid
+  created_at         DateTime?     @db.Timestamp(0)
+  updated_at         DateTime?     @db.Timestamp(0)
+  type_performance   String?       @db.VarChar(255)
+  amount             BigInt        @default(0)
+  notes              String?
+  employees          employees?    @relation(fields: [employee_id], references: [id], onUpdate: NoAction, map: "performances_employee_id_foreign")
+  reward_tiers       reward_tiers? @relation(fields: [reward_tier_id], references: [id], onUpdate: NoAction, map: "performances_reward_tier_id_foreign")
+
+  @@unique([nip, type_performance, period], map: "performances_nip_type_performance_period_unique")
+  @@index([company_code], map: "performances_company_code_index")
+  @@index([nip], map: "performances_nip_index")
+}
+
+model period_locks {
+  id           String    @id @db.Uuid
+  period       String    @db.VarChar(255)
+  company_code String?   @db.VarChar(255)
+  locked       Boolean   @default(false)
+  locked_by    String?   @db.Uuid
+  locked_at    DateTime? @db.Timestamptz(0)
+  created_at   DateTime? @db.Timestamp(0)
+  updated_at   DateTime? @db.Timestamp(0)
+
+  @@unique([period, company_code], map: "period_locks_period_company_code_unique")
+}
+
+model positions {
+  id          String      @id @db.Uuid
+  code        String      @unique(map: "positions_code_unique") @db.VarChar(255)
+  name        String      @db.VarChar(255)
+  division_id String?     @db.Uuid
+  level_id    String?     @db.Uuid
+  created_by  String?     @db.Uuid
+  updated_by  String?     @db.Uuid
+  created_at  DateTime?   @db.Timestamp(0)
+  updated_at  DateTime?   @db.Timestamp(0)
+  deleted_at  DateTime?   @db.Timestamp(0)
+  employees   employees[]
+  divisions   divisions?  @relation(fields: [division_id], references: [id], onUpdate: NoAction, map: "positions_division_id_foreign")
+  levels      levels?     @relation(fields: [level_id], references: [id], onUpdate: NoAction, map: "positions_level_id_foreign")
+}
+
+model pph {
+  id                   String     @id @db.Uuid
+  employee_id          String?    @db.Uuid
+  nip                  String     @db.VarChar(255)
+  company_code         String?    @db.VarChar(255)
+  period               String     @db.VarChar(255)
+  status               String?    @db.VarChar(255)
+  ptkp                 BigInt     @default(0)
+  ptkp_code            String?    @db.VarChar(255)
+  ter                  String?    @db.VarChar(255)
+  bruto                BigInt     @default(0)
+  tax                  Decimal    @default(0) @db.Decimal(7, 5)
+  pph21                BigInt     @default(0)
+  attendance_allowance BigInt     @default(0)
+  overtime             BigInt     @default(0)
+  thr                  BigInt     @default(0)
+  created_by           String?    @db.Uuid
+  updated_by           String?    @db.Uuid
+  created_at           DateTime?  @db.Timestamp(0)
+  updated_at           DateTime?  @db.Timestamp(0)
+  employees            employees? @relation(fields: [employee_id], references: [id], onUpdate: NoAction, map: "pph_employee_id_foreign")
+
+  @@unique([period, nip, company_code], map: "pph_period_nip_company_code_unique")
+  @@index([company_code], map: "pph_company_code_index")
+  @@index([nip], map: "pph_nip_index")
+}
+
+model ptkp {
+  id            String    @id @db.Uuid
+  code          String    @unique(map: "ptkp_code_unique") @db.VarChar(255)
+  status        String?   @db.VarChar(255)
+  dependents    Int       @default(0)
+  annual_amount BigInt    @default(0)
+  ter_category  String?   @db.VarChar(255)
+  updated_by    String?   @db.Uuid
+  created_at    DateTime? @db.Timestamp(0)
+  updated_at    DateTime? @db.Timestamp(0)
+}
+
+model reward_tier_divisions {
+  id             String       @id @db.Uuid
+  reward_tier_id String       @db.Uuid
+  division_code  String       @unique(map: "reward_tier_divisions_division_code_unique") @db.VarChar(255)
+  created_at     DateTime?    @db.Timestamp(0)
+  updated_at     DateTime?    @db.Timestamp(0)
+  reward_tiers   reward_tiers @relation(fields: [reward_tier_id], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "reward_tier_divisions_reward_tier_id_foreign")
+
+  @@index([reward_tier_id], map: "reward_tier_divisions_reward_tier_id_index")
+}
+
+model reward_tiers {
+  id                    String                  @id @db.Uuid
+  code                  String                  @unique(map: "reward_tiers_code_unique") @db.VarChar(255)
+  name                  String                  @db.VarChar(255)
+  level                 Int                     @default(1)
+  created_by            String?                 @db.Uuid
+  updated_by            String?                 @db.Uuid
+  created_at            DateTime?               @db.Timestamp(0)
+  updated_at            DateTime?               @db.Timestamp(0)
+  deleted_at            DateTime?               @db.Timestamp(0)
+  performances          performances[]
+  reward_tier_divisions reward_tier_divisions[]
+  tier_rewards          tier_rewards[]
+}
+
+model rewards {
+  id           String         @id @db.Uuid
+  name         String         @db.VarChar(255)
+  type         String?        @db.VarChar(255)
+  amount       BigInt         @default(0)
+  period_scope String?        @db.VarChar(255)
+  created_by   String?        @db.Uuid
+  updated_by   String?        @db.Uuid
+  created_at   DateTime?      @db.Timestamp(0)
+  updated_at   DateTime?      @db.Timestamp(0)
+  deleted_at   DateTime?      @db.Timestamp(0)
+  tier_rewards tier_rewards[]
+}
+
+model settings {
+  id           String    @id @db.Uuid
+  key          String    @db.VarChar(255)
+  company_code String?   @db.VarChar(255)
+  value        Json?
+  updated_by   String?   @db.Uuid
+  created_at   DateTime? @db.Timestamp(0)
+  updated_at   DateTime? @db.Timestamp(0)
+
+  @@unique([key, company_code], map: "settings_key_company_code_unique")
+}
+
+model shifts {
+  id            String    @id @db.Uuid
+  company_code  String    @db.VarChar(255)
+  division_code String?   @db.VarChar(255)
+  shift_code    String    @db.VarChar(255)
+  shift_name    String    @db.VarChar(255)
+  day_type      String    @default("Weekday") @db.VarChar(255)
+  start_time    DateTime? @db.Time(0)
+  end_time      DateTime? @db.Time(0)
+  break_start   DateTime? @db.Time(0)
+  break_end     DateTime? @db.Time(0)
+  status        String    @default("Active") @db.VarChar(255)
+  created_by    String?   @db.Uuid
+  updated_by    String?   @db.Uuid
+  created_at    DateTime? @db.Timestamp(0)
+  updated_at    DateTime? @db.Timestamp(0)
+  deleted_at    DateTime? @db.Timestamp(0)
+
+  @@unique([company_code, division_code, shift_code], map: "shifts_company_code_division_code_shift_code_unique")
+  @@index([company_code], map: "shifts_company_code_index")
+}
+
+model taxes {
+  id         String    @id @db.Uuid
+  tax_code   String    @unique(map: "taxes_tax_code_unique") @db.VarChar(255)
+  range_min  BigInt    @default(0)
+  range_max  BigInt?
+  rate       Decimal   @default(0) @db.Decimal(7, 5)
+  updated_by String?   @db.Uuid
+  created_at DateTime? @db.Timestamp(0)
+  updated_at DateTime? @db.Timestamp(0)
+
+  @@index([range_min], map: "taxes_range_min_index")
+}
+
+model ter {
+  id         String    @id @db.Uuid
+  category   String    @db.VarChar(255)
+  lower      BigInt    @default(0)
+  upper      BigInt?
+  rate       Decimal   @default(0) @db.Decimal(7, 5)
+  updated_by String?   @db.Uuid
+  created_at DateTime? @db.Timestamp(0)
+  updated_at DateTime? @db.Timestamp(0)
+
+  @@index([category, lower], map: "ter_category_lower_index")
+}
+
+model tier_positions {
+  id            String    @id @db.Uuid
+  tier_id       String    @db.Uuid
+  position_code String    @unique(map: "tier_positions_position_code_unique") @db.VarChar(255)
+  created_at    DateTime? @db.Timestamp(0)
+  updated_at    DateTime? @db.Timestamp(0)
+  tiers         tiers     @relation(fields: [tier_id], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "tier_positions_tier_id_foreign")
+
+  @@index([tier_id], map: "tier_positions_tier_id_index")
+}
+
+model tier_rewards {
+  id             String       @id @db.Uuid
+  reward_tier_id String       @db.Uuid
+  reward_id      String       @db.Uuid
+  amount         BigInt       @default(0)
+  created_at     DateTime?    @db.Timestamp(0)
+  updated_at     DateTime?    @db.Timestamp(0)
+  rewards        rewards      @relation(fields: [reward_id], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "tier_rewards_reward_id_foreign")
+  reward_tiers   reward_tiers @relation(fields: [reward_tier_id], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "tier_rewards_reward_tier_id_foreign")
+
+  @@unique([reward_tier_id, reward_id], map: "tier_rewards_reward_tier_id_reward_id_unique")
+}
+
+model tiers {
+  id             String           @id @db.Uuid
+  tier_code      Int
+  tier_name      String           @db.VarChar(255)
+  division_code  String           @db.VarChar(255)
+  created_at     DateTime?        @db.Timestamp(0)
+  updated_at     DateTime?        @db.Timestamp(0)
+  tier_positions tier_positions[]
+
+  @@unique([tier_code, division_code], map: "tiers_tier_code_division_code_unique")
+  @@index([tier_code], map: "tiers_tier_code_index")
+}
+
+/// Delivery record for one payslip email. Written by hris-service; read here to decide
+/// whether an employee may see their payslip yet — access is gated on the email having
+/// actually gone out, not merely on the payslip existing.
+model payslip_email_recipients {
+  id         String    @id @db.Uuid
+  batch_id   String    @db.Uuid
+  payslip_id String?   @db.Uuid
+  nip        String    @db.VarChar(255)
+  full_name  String?   @db.VarChar(255)
+  email      String?   @db.VarChar(255)
+  status     String    @db.VarChar(255)
+  error      String?
+  sent_at    DateTime? @db.Timestamp(0)
+  created_at DateTime? @db.Timestamp(0)
+  updated_at DateTime? @db.Timestamp(0)
+
+  @@index([batch_id, status])
+  @@index([nip, status])
+}

@@ -1,0 +1,107 @@
+@import "tailwindcss";
+
+/* =============================================================================
+   Absensi Karyawan — mobile theme
+   Palette mirrors admin-web (src/index.css) so both apps read as one product:
+   Primary = Bandar Djakarta Red · Secondary = Sea Green · Ocean Navy = chrome.
+   ============================================================================ */
+:root {
+  --background: #f1f5f9;
+  --foreground: #0f172a;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+
+  /* Primary — Bandar Djakarta Red */
+  --color-brand-50: #fdf2f3;
+  --color-brand-100: #fce4e7;
+  --color-brand-500: #d63f53;
+  --color-brand-600: #c8102e;
+  --color-brand-700: #a50d26;
+
+  /* Secondary — Sea Green */
+  --color-sea-50: #ecfdf5;
+  --color-sea-100: #d1fae5;
+  --color-sea-500: #10a37a;
+  --color-sea-600: #0b7d59;
+  --color-sea-700: #095f45;
+
+  /* Accent — Purple. Same values as admin-web's `accent` scale; the interactive
+     controls in this app (login, save, photo edit) use it instead of Tailwind's
+     stock blue, which belonged to no palette. */
+  --color-accent-50: #f5f3ff;
+  --color-accent-100: #ede9fe;
+  --color-accent-500: #8b5cf6;
+  --color-accent-600: #7c3aed;
+  --color-accent-700: #6d28d9;
+
+  /* App chrome (header / login backdrop) — indigo, DIAMBIL DARI LOGO.
+   *
+   * Sebelumnya navy keabuan (#131f38) yang tidak ada di identitas merek mana pun: ia terbaca
+   * sebagai "gelap netral", bukan sebagai warna Bandar Djakarta. Sekarang diturunkan dari
+   * biru pada logo itu sendiri — lingkaran Seafood Pesisir dan tulisan "Bandar Djakarta"
+   * sama-sama #181878. navy-800 adalah biru itu yang sedikit diperdalam agar teks putih
+   * tetap nyaman dibaca di atasnya. */
+  --color-navy-700: #2a2a86;
+  --color-navy-800: #1e1e6b;
+  --color-navy-900: #14144a;
+  --color-navy-950: #0d0d2e;
+}
+
+/*
+ * Light-only. Every screen is designed on light surfaces; honouring the OS dark
+ * preference only inverted `body` underneath them, which produced dark seams
+ * around the cards on phones set to dark mode.
+ */
+body {
+  background: var(--background);
+  color: var(--foreground);
+  -webkit-tap-highlight-color: transparent;
+}
+
+/*
+ * Safe areas for notched / gesture-bar phones. Without these the header slides
+ * under the notch and the bottom nav under the home indicator.
+ */
+.pt-safe {
+  padding-top: env(safe-area-inset-top, 0px);
+}
+.pb-safe {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+/* Content must clear the fixed bottom nav (4rem) plus the home indicator. */
+.pb-nav {
+  padding-bottom: calc(4rem + env(safe-area-inset-bottom, 0px) + 1rem);
+}
+
+/* react-datepicker is rendered inline in the leave form; make it fill the field
+   instead of collapsing to its default 180px on narrow screens. */
+.react-datepicker-wrapper,
+.react-datepicker__input-container {
+  width: 100%;
+}
+
+/*
+ * react-datepicker: weekends and public holidays in red, the way an Indonesian
+ * wall calendar reads. Applied via `dayClassName` on the leave form's pickers.
+ * `!important` is needed because react-datepicker's own day styles are more
+ * specific than a plain class.
+ */
+.react-datepicker__day.dp-red-day {
+  color: #dc2626 !important;
+}
+.react-datepicker__day.dp-red-day:hover {
+  background-color: #fef2f2 !important;
+}
+/* Selection must still win over the red text. */
+.react-datepicker__day--selected.dp-red-day,
+.react-datepicker__day--keyboard-selected.dp-red-day {
+  color: #fff !important;
+}
+.react-datepicker__day--outside-month.dp-red-day {
+  color: #fecaca !important;
+}

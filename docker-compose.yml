@@ -1,0 +1,25 @@
+services:
+  attendance_app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    ports:
+      - "5201:5201"
+    environment:
+      PORT: "5201"
+      HOSTNAME: 0.0.0.0
+      TZ: Asia/Jakarta
+    env_file:
+      - .env.${ENV_MODE}
+    restart: unless-stopped
+    # The payslip PDF is fetched from hris-service rather than re-rendered here, and that
+    # service is published on the HOST (5003), not on a shared compose network. Without
+    # this mapping the proxy cannot resolve it and Unduh PDF fails with a bare 502.
+    # Set HRIS_INTERNAL_URL=http://host.docker.internal:5003 in the env file to match.
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "10"
